@@ -10,6 +10,8 @@ import { Modal } from "./Modal.jsx";
 import { FolderView } from "./Folders.jsx";
 import "./styles.css";
 
+const VIDEN_URL = "https://rcfa.dk/viden/";
+
 const AFFILIATIONS = ["Adopteret", "Adoptivforælder", "Pårørende", "Fagperson / forsker", "Støttemedlem", "Andet"];
 
 function useHash() {
@@ -57,7 +59,7 @@ function App() {
   if (user === undefined) page = <p className="muted">Indlæser …</p>;
   else if (callback) page = <CallbackForm cb={callback} done={() => { setCallback(null); loadMe(); go("medlem"); }} />;
   else if (route === "" ) page = <Home user={user} member={member} />;
-  else if (route === "viden") page = <Knowledge loggedIn={!!isActive} />;
+  else if (route === "viden") { window.location.replace(VIDEN_URL); page = <p>Vidensamlingen ligger på <a href={VIDEN_URL}>rcfa.dk/viden</a>.</p>; }
   else if (route === "arrangementer") page = <Events user={user} isActive={isActive} />;
   else if (route === "privatliv") page = <Privacy />;
   else if (route === "login") page = <Auth onDone={async () => { await loadMe(); go("medlem"); }} />;
@@ -74,7 +76,7 @@ function App() {
   else page = <p>Siden findes ikke. <a href="#/">Til forsiden</a></p>;
 
   const nav = [
-    ["", "Forside"], ["arrangementer", "Arrangementer"], ["viden", "Videnscenter"],
+    ["", "Forside"], ["arrangementer", "Arrangementer"], [VIDEN_URL, "Viden"],
     ...(isActive ? [["dokumenter", "Dokumenter"], ["hoering", "Høring"], ["idebank", "Idébank"]] : []),
     ...(user ? [["medlem", "Mit medlemskab"]] : []),
     ...(isBoard ? [["bestyrelse", "Bestyrelse"]] : []),
@@ -87,7 +89,7 @@ function App() {
           <a className="brand" href="#/"><b>RCA</b><span>Ressourcecenter for Adopterede</span></a>
           <nav className="nav">
             {nav.map(([p, l]) => (
-              <a key={p} href={"#/" + p} className={(route.split("/")[0] === p) ? "active" : ""}>{l}</a>
+              <a key={p} href={p.startsWith("http") ? p : "#/" + p} className={(route.split("/")[0] === p) ? "active" : ""}>{l}</a>
             ))}
             {user ? (
               <button className="btn ghost small" onClick={async () => { await logout(); setUser(null); setMember(null); go(""); }}>Log ud</button>
@@ -132,7 +134,7 @@ function Home({ user, member }) {
         </div>
       </section>
       <div className="grid section">
-        <div className="card"><h3>Viden og dokumentation</h3><p className="muted">Forskning, rapporter og erfaringer samlet ét sted i videnscentret.</p><a href="#/viden">Gå til videnscentret →</a></div>
+        <div className="card"><h3>Viden og dokumentation</h3><p className="muted">Guides og forskning om adoption, samlet ét sted med kilder.</p><a href={VIDEN_URL}>Gå til vidensamlingen →</a></div>
         <div className="card"><h3>Støtte og fællesskab</h3><p className="muted">Mødesteder, temaaftener og netværk for adopterede og deres nærmeste.</p><a href="#/arrangementer">Se arrangementer →</a></div>
         <div className="card"><h3>Stemme og rettigheder</h3><p className="muted">Sammen giver vi adopterede en tydelig stemme i debatten.</p><a href="https://rcfa.dk/">Læs om RCA →</a></div>
         <div className="card"><h3>Idébank</h3><p className="muted">Har du en idé til et arrangement, et emne eller noget, RCA bør gøre? Del den med de andre medlemmer.</p><a href="#/idebank">Gå til idébanken →</a></div>

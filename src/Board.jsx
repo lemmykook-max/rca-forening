@@ -6,7 +6,7 @@ import { FolderView, folderOptions } from "./Folders.jsx";
 const TABS = [
   ["overblik", "Overblik"], ["medlemmer", "Medlemmer"], ["arrangementer", "Arrangementer"],
   ["dokumenter", "Dokumenter"], ["opgaver", "Opgaver"], ["aarshjul", "Årshjul"],
-  ["hoering", "Høring"], ["idebank", "Idébank"], ["viden", "Videnscenter"], ["log", "Log"],
+  ["hoering", "Høring"], ["idebank", "Idébank"], ["log", "Log"],
 ];
 
 export default function Board({ me }) {
@@ -26,7 +26,6 @@ export default function Board({ me }) {
       {tab === "aarshjul" && <YearWheel />}
       {tab === "hoering" && <Crud {...HEARINGS} />}
       {tab === "idebank" && <BoardIdeas />}
-      {tab === "viden" && <Crud {...ARTICLES} />}
       {tab === "log" && <AuditLog />}
     </>
   );
