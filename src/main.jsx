@@ -64,7 +64,7 @@ function App() {
   else if (route === "privatliv") page = <Privacy />;
   else if (route === "login") page = <Auth onDone={async () => { await loadMe(); go("medlem"); }} />;
   else if (!user) page = <>
-    {route === "hoering" && <div className="notice narrow" style={{ margin: "0 auto 18px" }}>Høringen er kun for medlemmer af RCA. Log ind, eller meld dig ind først.</div>}
+    {route === "hoering" && <div className="notice narrow" style={{ margin: "0 auto 18px" }}>Høringen er kun for medlemmer af RCA. Log ind, eller meld dig ind først. Kan du ikke logge ind? Send dit høringssvar til <a href="mailto:chair@rcfa.dk?subject=H%C3%B8ringssvar">chair@rcfa.dk</a>, så lægger bestyrelsen det ind for dig.</div>}
     {route === "idebank" && <div className="notice narrow" style={{ margin: "0 auto 18px" }}>Idébanken er for medlemmer af RCA. Log ind, eller meld dig ind først.</div>}
     <Auth onDone={async () => { await loadMe(); }} /></>;
   else if (!member || !member.privacy_accepted_at) page = <JoinForm onDone={loadMe} email={user.email} existing={member} />;
@@ -251,8 +251,25 @@ function Privacy() {
 }
 
 /* ---------------- auth ---------------- */
+function authError(e) {
+  const m = (e && e.message) || "";
+  if (/rate limit/i.test(m)) return "Du har bedt om for mange links på kort tid. Vent lidt og prøv igen – eller skriv til chair@rcfa.dk.";
+  if (/invalid.*(grant|credentials|password)|no user found/i.test(m)) return "Forkert e-mail eller adgangskode.";
+  if (/not confirmed/i.test(m)) return "Din e-mail er ikke bekræftet endnu. Tjek din indbakke for bekræftelseslinket.";
+  if (/already (registered|exists)/i.test(m)) return "Der findes allerede en konto med den e-mail. Log ind, eller brug Glemt kode.";
+  return m || "Noget gik galt. Prøv igen, eller skriv til chair@rcfa.dk.";
+}
+
+const RESET_COOLDOWN = 60;
+
 function Auth({ onDone }) {
   const [mode, setMode] = useState("login");
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
   const [f, setF] = useState({ email: "", password: "", name: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -264,8 +281,13 @@ function Auth({ onDone }) {
         const u = await signup(f.email, f.password, { full_name: f.name });
         if (u?.confirmedAt) { await onDone(); }
         else setMsg("Tjek din e-mail og klik på bekræftelseslinket. Derefter kan du logge ind og udfylde din indmeldelse.");
-      } else { await requestPasswordRecovery(f.email); setMsg("Hvis e-mailen findes, har vi sendt et link til at nulstille din adgangskode."); }
-    } catch (e2) { setErr(e2.message || "Noget gik galt"); }
+      } else {
+        if (cooldown > 0) { setBusy(false); return; }
+        setCooldown(RESET_COOLDOWN);
+        await requestPasswordRecovery(f.email);
+        setMsg("Hvis e-mailen findes, har vi sendt et link til at nulstille din adgangskode. Tjek også spam.");
+      }
+    } catch (e2) { setErr(authError(e2)); }
     setBusy(false);
   };
   return (
@@ -282,7 +304,7 @@ function Auth({ onDone }) {
         {mode !== "reset" && <label>Adgangskode<input required type="password" minLength={8} value={f.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>}
         {err && <div className="error">{err}</div>}
         {msg && <div className="notice ok">{msg}</div>}
-        <button className="btn" disabled={busy}>{mode === "login" ? "Log ind" : mode === "signup" ? "Opret konto" : "Send link"}</button>
+        <button className="btn" disabled={busy || (mode === "reset" && cooldown > 0)}>{mode === "login" ? "Log ind" : mode === "signup" ? "Opret konto" : cooldown > 0 ? `Send nyt link om ${cooldown} sek.` : "Send link"}</button>
       </form>
     </div>
   );
